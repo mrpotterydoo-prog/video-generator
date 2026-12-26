@@ -30,7 +30,7 @@ from PIL import Image
 DEFAULT_VOICE = "en-US-AriaNeural"
 CANVAS_W, CANVAS_H = 1920, 1080
 FPS = 25
-POLLINATIONS_BASE = "https://image.pollinations.ai/prompt"
+POLLINATIONS_BASE = "https://gen.pollinations.ai/image"
 ANIME_STYLE_SUFFIX = (", anime background art, cel shaded, Studio Ghibli inspired, hand-painted anime "
                       "illustration, vibrant anime color palette, no photorealism")
 CHARACTER_DIR = Path(__file__).parent / "assets" / "character"
