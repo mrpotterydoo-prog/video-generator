@@ -64,6 +64,8 @@ jobs:
           echo "path=$RAW" >> "$GITHUB_OUTPUT"
 
       - name: Generate video
+        env:
+          POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
         run: |
           EXTRA_ARGS=""
           if [ -n "${{ github.event.inputs.voice }}" ]; then
