@@ -96,28 +96,50 @@ def synthesize_narration(text: str, voice: str, out_mp3: Path):
     asyncio.run(_synthesize(text, voice, out_mp3))
 
 
+
 def fetch_image(prompt: str, out_path: Path, width=CANVAS_W, height=CANVAS_H, retries=4):
-    seed = random.randint(1, 999_999)
+    api_key = os.environ.get("POLLINATIONS_API_KEY")
+    if not api_key:
+        raise RuntimeError("POLLINATIONS_API_KEY is missing.")
+
     styled_prompt = f"{prompt}{ANIME_STYLE_SUFFIX}"
-    url = (f"{POLLINATIONS_BASE}/{quote(styled_prompt)}?width={width}&height={height}"
-           f"&seed={seed}&nologo=true&model=flux-anime")
-    fallback_url = (f"{POLLINATIONS_BASE}/{quote(styled_prompt)}?width={width}&height={height}"
-                     f"&seed={seed}&nologo=true")
+    seed = random.randint(1, 999_999)
+
+    url = f"{POLLINATIONS_BASE}/{quote(styled_prompt)}"
+    params = {
+        "width": width,
+        "height": height,
+        "seed": seed,
+        "nologo": "true",
+        "model": "black-forest-labs/flux.1-schnell",
+    }
+    headers = {"Authorization": f"Bearer {api_key}"}
+
     last_err = None
     for attempt in range(1, retries + 1):
         try:
-            try_url = url if attempt <= retries - 1 else fallback_url
-            resp = requests.get(try_url, timeout=120)
+            resp = requests.get(
+                url, params=params, headers=headers, timeout=180
+            )
             resp.raise_for_status()
+
+            if not resp.headers.get("Content-Type", "").startswith("image/"):
+                raise RuntimeError("API did not return an image.")
+
+            if len(resp.content) < 5000:
+                raise RuntimeError("Image response was too small.")
+
             out_path.write_bytes(resp.content)
-            if out_path.stat().st_size > 5000:
-                return
-            last_err = "image response too small"
-        except Exception as e:  # noqa: BLE001
+            return
+
+        except Exception as e:
             last_err = str(e)
-        print(f"  [image] attempt {attempt} failed ({last_err}), retrying...")
-        time.sleep(3 * attempt)
-    raise RuntimeError(f"Failed to fetch image for prompt {prompt!r}: {last_err}")
+            print(f"  [image] attempt {attempt} failed: {last_err}")
+            if attempt < retries:
+                time.sleep(5 * attempt)
+
+    raise RuntimeError(f"Failed to fetch image: {last_err}")
+
 
 
 def run(cmd, **kwargs):
