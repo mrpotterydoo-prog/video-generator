@@ -10,7 +10,7 @@ no API keys, fully automatable.
 Usage:
     python generate_video.py --script scripts/example_script.txt --out output/final_video.mp4
 """
-
+import os
 import argparse
 import asyncio
 import json
